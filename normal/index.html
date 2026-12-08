@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>مشروع الجرافيكس: روبوت ثلاثي الأبعاد (WebGL)</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+  <!-- Header: project title, credit and the camera view buttons -->
+  <header>
+    <div>
+      <h1>مشروع الجرافيكس: روبوت ثلاثي الأبعاد (WebGL)</h1>
+      <p>تحكم كامل في الروبوت داخل بيئة تفاعلية · إعداد: محمد إبراهيم</p>
+    </div>
+    <div class="views" id="views"></div>
+  </header>
+
+  <!-- Main area: the 3D stage and the control panel beside it -->
+  <main>
+
+    <!-- The stage holds the WebGL canvas and the camera readout -->
+    <div id="stage">
+      <div id="cam">المشهد الحالي <span id="campos"></span></div>
+    </div>
+
+    <!-- The control panel -->
+    <aside id="panel">
+
+      <!-- Continuous motion toggle and the full reset -->
+      <div class="card row2">
+        <button id="loop">حركة مستمرة</button>
+        <button id="reset">إعادة ضبط</button>
+      </div>
+
+      <!-- The six movement buttons are added by script.js -->
+      <div class="card">
+        <h2>الحركات النمطية</h2>
+        <div class="acts" id="acts"></div>
+      </div>
+
+      <!-- Movement speed -->
+      <div class="card">
+        <h2>إعدادات الحركة</h2>
+        <label class="speed">السرعة <span id="speedval">1.0x</span></label>
+        <input id="speed" type="range" min="0.2" max="3" step="0.1" value="1">
+      </div>
+
+      <!-- The ten joint sliders are added by script.js -->
+      <div class="card">
+        <h2>تحريك المفاصل يدوياً (بالدرجات)</h2>
+        <div id="joints"></div>
+      </div>
+
+    </aside>
+
+  </main>
+
+  <!-- Three.js from the CDN, then the project script -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
+  <script src="script.js"></script>
+
+</body>
+
+</html>
