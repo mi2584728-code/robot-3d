@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مشروع الجرافيكس: روبوت ثلاثي الأبعاد (WebGL)</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0 }
+:root { --line: #1d3f68; --text: #dbe9ff; --accent: #2f9bff }
+body { height: 100vh; display: flex; flex-direction: column; overflow: hidden; color: var(--text); font-family: "Segoe UI", Tahoma, sans-serif; background: radial-gradient(1200px 600px at 70% 0%, #0d2340, #050b16 60%) }
+header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 20px; border-bottom: 1px solid var(--line); background: linear-gradient(180deg, #0c1b2f, #081422); box-shadow: 0 2px 18px #0008 }
+h1 { font-size: 19px; background: linear-gradient(90deg, #dbe9ff, #7cc4ff); -webkit-background-clip: text; background-clip: text; color: transparent }
+header p { font-size: 12px; color: #7c9dc4; margin-top: 3px }
+.views { display: flex; gap: 8px }
+button { padding: 8px 14px; border: 1px solid var(--line); border-radius: 8px; color: var(--text); font: inherit; font-size: 13px; cursor: pointer; background: linear-gradient(180deg, #16304f, #102238); transition: .15s }
+button:hover { border-color: #2f6fae; transform: translateY(-1px) }
+button:active { transform: translateY(1px) scale(.98) }
+button.on, button.active { color: #03101d; font-weight: 700; border-color: #7cc4ff; background: linear-gradient(180deg, #4db2ff, #1877d0); box-shadow: 0 0 14px #2f9bff88 }
+main { flex: 1; display: flex; min-height: 0 }
+#stage { flex: 1; position: relative }
+#stage canvas { display: block }
+#stage::after { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 200px 40px #02060d }
+#cam { position: absolute; bottom: 14px; left: 14px; padding: 6px 12px; font-size: 11px; color: #9ec2ea; border: 1px solid var(--line); border-radius: 10px; background: #0b1a2ccc; backdrop-filter: blur(6px) }
+#cam span { direction: ltr }
+#panel { width: 300px; padding: 12px; overflow-y: auto; border-left: 1px solid var(--line); background: linear-gradient(180deg, #0a1727, #071120) }
+.card { padding: 12px; margin-bottom: 10px; border: 1px solid var(--line); border-radius: 12px; background: linear-gradient(180deg, #102440, #0b1a2e); box-shadow: inset 0 1px 0 #ffffff12, 0 6px 18px #0006 }
+h2 { font-size: 13px; font-weight: 600; color: #a8c8ec; margin-bottom: 9px }
+.row2, .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px }
+.acts button { font-size: 12px; padding: 9px 4px }
+.speed { display: flex; justify-content: space-between; font-size: 12px; color: #9ec2ea }
+.speed span { color: var(--accent); font-weight: 700 }
+input[type=range] { -webkit-appearance: none; width: 100%; height: 4px; margin-top: 8px; border-radius: 2px; direction: ltr; background: linear-gradient(90deg, var(--accent), #1b3b63) }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border: 2px solid #0b1a2c; border-radius: 50%; background: #7cc4ff; box-shadow: 0 0 10px var(--accent); cursor: pointer }
+#joints { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px }
+.joint { display: block; font-size: 11px; color: #9ec2ea }
+.joint.wide { grid-column: 1 / -1 }
+.joint span { float: right }
+.joint output { float: left; color: var(--accent); direction: ltr }
+.joint input { clear: both }
+</style>
+</head>
+<body>
+<script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script><script>
+document.body.insertAdjacentHTML('afterbegin', `
+<header><div><h1>مشروع الجرافيكس: روبوت ثلاثي الأبعاد (WebGL)</h1><p>تحكم كامل في الروبوت داخل بيئة تفاعلية · إعداد: محمد إبراهيم</p></div><div class="views" id="views"></div></header>
+<main><div id="stage"><div id="cam">المشهد الحالي <span id="campos"></span></div></div><aside id="panel">
+<div class="card row2"><button id="loop">حركة مستمرة</button><button id="reset">إعادة ضبط</button></div>
+<div class="card"><h2>الحركات النمطية</h2><div class="acts" id="acts"></div></div>
+<div class="card"><h2>إعدادات الحركة</h2><label class="speed">السرعة <span id="speedval">1.0x</span></label><input id="speed" type="range" min="0.2" max="3" step="0.1" value="1"></div>
+<div class="card"><h2>تحريك المفاصل يدوياً (بالدرجات)</h2><div id="joints"></div></div>
+</aside></main>`);
+const stage = document.getElementById('stage');
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(45, 1, 0.1, 200);
+scene.background = new THREE.Color(0x050b16), scene.fog = new THREE.Fog(0x050b16, 12, 32);
+camera.position.set(5, 5, 5);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(devicePixelRatio);
+Object.assign(renderer.shadowMap, { enabled: true, type: THREE.PCFSoftShadowMap });
+Object.assign(renderer, { toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.15 });
+stage.appendChild(renderer.domElement);
+const resize = () => { camera.aspect = stage.clientWidth / stage.clientHeight; camera.updateProjectionMatrix(); renderer.setSize(stage.clientWidth, stage.clientHeight); };
+addEventListener('resize', resize), resize();
+scene.add(new THREE.HemisphereLight(0x9ecbff, 0x08121f, 0.6));
+const sun = new THREE.DirectionalLight(0xffffff, 1.7);
+sun.position.set(6, 12, 8), sun.castShadow = true, sun.shadow.normalBias = 0.05;
+Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16 });
+sun.shadow.camera.updateProjectionMatrix();
+const rim = new THREE.PointLight(0x3f8bff, 12, 30);
+rim.position.set(-7, 5, -7), scene.add(sun, rim);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: 0x081326, roughness: 0.95 }));
+ground.rotation.x = -Math.PI / 2, ground.position.y = -0.01, ground.receiveShadow = true;
+const lines = [];
+for (let x = -30; x < 30; x++) for (let z = -30; z < 30; z++) lines.push(x, 0, z, x + 1, 0, z, x, 0, z, x, 0, z + 1);
+const grid = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(lines, 3));
+scene.add(ground, new THREE.LineSegments(grid, new THREE.LineBasicMaterial({ color: 0x4a9bff, transparent: true, opacity: 0.6 })));
+const COL = { blue: 0x2f6fd6, dark: 0x0f2748, orange: 0xff9b2f, visor: 0x040e1c, eye: 0xd8f2ff };
+function box(w, h, d, color, x = 0, y = 0, z = 0) {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color, roughness: 0.35, metalness: 0.45 }));
+  mesh.position.set(x, y, z), mesh.castShadow = mesh.receiveShadow = true;
+  return mesh;
+}
+const robot = new THREE.Group(), upper = new THREE.Group(), head = new THREE.Group();
+upper.position.y = 1.15, head.position.y = 1.2;
+upper.add(head), robot.add(upper), scene.add(robot);
+const BODY = [[1.35, 1.2, 0.75, COL.blue, 0, 0.6, 0], [0.9, 0.66, 0.06, COL.dark, 0, 0.62, 0.39], [0.55, 0.1, 0.08, 0x3fa9ff, 0, 1, 0.4]];
+const FACE = [[0.3, 0.18, 0.3, COL.dark, 0, 0.06, 0], [0.95, 0.72, 0.72, COL.blue, 0, 0.5, 0],
+  [0.76, 0.38, 0.06, COL.visor, 0, 0.5, 0.37], [0.14, 0.12, 0.05, COL.eye, -0.19, 0.5, 0.4], [0.14, 0.12, 0.05, COL.eye, 0.19, 0.5, 0.4],
+  [0.07, 0.26, 0.07, COL.orange, 0, 0.98, 0], [0.15, 0.15, 0.15, COL.orange, 0, 1.16, 0]];
+BODY.forEach(a => upper.add(box(...a))), FACE.forEach(a => head.add(box(...a)));
+function makeArm(side) {
+  const shoulder = new THREE.Group(), elbow = new THREE.Group();
+  shoulder.position.set(0.8 * side, 1.0, 0), elbow.position.y = -0.64;
+  shoulder.add(box(0.34, 0.34, 0.34, COL.dark), box(0.3, 0.62, 0.3, COL.blue, 0, -0.34, 0));
+  elbow.add(box(0.32, 0.3, 0.32, COL.dark), box(0.28, 0.5, 0.28, COL.blue, 0, -0.3, 0), box(0.3, 0.24, 0.3, COL.orange, 0, -0.62, 0));
+  shoulder.add(elbow), upper.add(shoulder);
+  return { shoulder, elbow };
+}
+function makeLeg(side) {
+  const hip = new THREE.Group(), knee = new THREE.Group();
+  hip.position.set(0.3 * side, 1.08, 0), knee.position.y = -0.48;
+  hip.add(box(0.42, 0.45, 0.42, COL.blue, 0, -0.25, 0));
+  knee.add(box(0.38, 0.28, 0.38, COL.dark), box(0.34, 0.34, 0.34, COL.blue, 0, -0.3, 0), box(0.42, 0.2, 0.55, COL.orange, 0, -0.5, 0.08));
+  hip.add(knee), robot.add(hip);
+  return { hip, knee };
+}
+const armR = makeArm(-1), armL = makeArm(1), legR = makeLeg(-1), legL = makeLeg(1);
+const JOINTS = [
+  { k: 'head', label: 'دوران الرأس', axis: 'y', min: -70, max: 70, v: 0, wide: 1 },
+  { k: 'torso', label: 'دوران الجذع', axis: 'y', min: -60, max: 60, v: 0, wide: 1 },
+  { k: 'shR', label: 'الكتف الأيمن', axis: 'z', min: -120, max: 120, v: 0 }, { k: 'shL', label: 'الكتف الأيسر', axis: 'z', min: -120, max: 120, v: 0 },
+  { k: 'elR', label: 'الكوع الأيمن', axis: 'x', min: -120, max: 20, v: -15 }, { k: 'elL', label: 'الكوع الأيسر', axis: 'x', min: -120, max: 20, v: -15 },
+  { k: 'hipR', label: 'الفخذ الأيمن', axis: 'x', min: -70, max: 70, v: 0 }, { k: 'hipL', label: 'الفخذ الأيسر', axis: 'x', min: -70, max: 70, v: 0 },
+  { k: 'kneeR', label: 'الركبة اليمنى', axis: 'x', min: -10, max: 90, v: 0 }, { k: 'kneeL', label: 'الركبة اليسرى', axis: 'x', min: -10, max: 90, v: 0 }];
+const PARTS = { head, torso: upper, shR: armR.shoulder, shL: armL.shoulder, elR: armR.elbow, elL: armL.elbow, hipR: legR.hip, hipL: legL.hip, kneeR: legR.knee, kneeL: legL.knee };
+const P = {}, SWING = {}, rad = THREE.MathUtils.degToRad;
+const jointsBox = document.getElementById('joints'), actsBox = document.getElementById('acts'), viewsBox = document.getElementById('views');
+JOINTS.forEach(j => {
+  P[j.k] = SWING[j.k] = j.v;
+  jointsBox.insertAdjacentHTML('beforeend', `<label class="joint${j.wide ? ' wide' : ''}"><span>${j.label}</span><output>${j.v}°</output><input type="range" min="${j.min}" max="${j.max}" value="${j.v}"></label>`);
+  const cell = jointsBox.lastElementChild;
+  j.output = cell.children[1], j.input = cell.children[2];
+  j.input.oninput = () => (P[j.k] = +j.input.value, j.output.textContent = j.input.value + '°');
+});
+const ACTS = [['walk', 'مشي تفاعلي'], ['stop', 'وقوف (إلغاء)'], ['right', 'دوران يمين'], ['left', 'دوران يسار'], ['manual', 'تحريك باليد'], ['zero', 'إعادة ضبط المفاصل']];
+const VIEWS = { top: [0.01, 11, 0.01], side: [9, 2.6, 0], front: [0, 2.6, 9], iso: [5, 5, 5] };
+const VIEW_LABELS = { top: 'مشهد علوي', side: 'جانبي', front: 'أمامي', iso: '30 درجة' };
+ACTS.forEach(([act, label]) => actsBox.insertAdjacentHTML('beforeend', `<button data-act="${act}">${label}</button>`));
+Object.keys(VIEWS).forEach(v => viewsBox.insertAdjacentHTML('beforeend', `<button data-view="${v}">${VIEW_LABELS[v]}</button>`));
+let walking = false, turn = 0, speed = 1, t = 0;
+const clock = new THREE.Clock(), camTarget = new THREE.Vector3().fromArray(VIEWS.iso);
+const campos = document.getElementById('campos'), speedInput = document.getElementById('speed'), speedVal = document.getElementById('speedval'), loopBtn = document.getElementById('loop');
+const stop = () => { walking = false; turn = 0; JOINTS.forEach(j => SWING[j.k] = 0); };
+const resetPose = () => JOINTS.forEach(j => { P[j.k] = j.v; j.input.value = j.v; j.output.textContent = j.v + '°'; });
+const setView = name => {
+  camTarget.fromArray(VIEWS[name]), viewsBox.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.view === name));
+};
+const ACT = { walk: () => { walking = true; turn = 0; }, stop, right: () => turn = 1, left: () => turn = -1, manual: () => { stop(); resetPose(); }, zero: resetPose };
+actsBox.onclick = e => {
+  const act = e.target.dataset.act;
+  if (!act) return;
+  ACT[act](), actsBox.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === e.target));
+};
+viewsBox.onclick = e => e.target.dataset.view && setView(e.target.dataset.view);
+loopBtn.onclick = () => loopBtn.classList.toggle('on', walking = !walking);
+speedInput.oninput = () => speedVal.textContent = (speed = +speedInput.value).toFixed(1) + 'x';
+document.getElementById('reset').onclick = () => {
+  stop(), resetPose(), robot.rotation.y = 0, speed = speedInput.value = 1;
+  speedVal.textContent = '1.0x', loopBtn.classList.remove('on'), setView('iso');
+  actsBox.querySelectorAll('button').forEach(b => b.classList.remove('on'));
+};
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  if (walking) {
+    t += dt * 3.4 * speed;
+    const s = Math.sin(t);
+    SWING.hipR = 28 * s, SWING.hipL = -28 * s;
+    SWING.kneeR = 45 * Math.max(0, -s), SWING.kneeL = 45 * Math.max(0, s);
+    SWING.shR = -18 * s, SWING.shL = 18 * s, SWING.elR = SWING.elL = -12;
+    upper.position.y = 1.15 + Math.abs(s) * 0.05;
+  }
+  if (turn) robot.rotation.y += dt * 1.1 * speed * turn;
+  JOINTS.forEach(j => PARTS[j.k].rotation[j.axis] = rad(P[j.k] + SWING[j.k]));
+  camera.position.lerp(camTarget, 0.12), camera.lookAt(0, 1.7, 0);
+  campos.textContent = `(${camera.position.x.toFixed(1)}, ${camera.position.y.toFixed(1)}, ${camera.position.z.toFixed(1)})`;
+  renderer.render(scene, camera);
+}
+setView('iso'), animate();
+</script>
+</body>
+</html>
