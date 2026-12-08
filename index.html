@@ -36,6 +36,9 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px;
 .joint span { float: right }
 .joint output { float: left; color: var(--accent); direction: ltr }
 .joint input { clear: both }
+@media (max-width: 820px) {
+  html { background: #050b16 } body { height: auto; overflow: visible } header { flex-wrap: wrap; gap: 10px } h1 { font-size: 16px } main { flex-direction: column }
+  #stage { flex: none; height: 58vh; min-height: 300px } #panel { width: auto; border-left: 0; border-top: 1px solid var(--line) } }
 </style>
 </head>
 <body>
