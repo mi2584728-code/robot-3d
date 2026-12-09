@@ -25,6 +25,7 @@
     <!-- The stage holds the WebGL canvas and the camera readout -->
     <div id="stage">
       <div id="cam">المشهد الحالي <span id="campos"></span></div>
+      <div id="mat"></div>
     </div>
 
     <!-- The control panel -->
@@ -40,6 +41,24 @@
       <div class="card">
         <h2>الحركات النمطية</h2>
         <div class="acts" id="acts"></div>
+      </div>
+
+      <!-- Colour presets: one click restyles the robot -->
+      <div class="card">
+        <h2>ألوان الروبوت</h2>
+        <div class="acts" id="skins"></div>
+      </div>
+
+      <!-- Preset poses: one click sets the joints for that pose -->
+      <div class="card">
+        <h2>أوضاع جاهزة</h2>
+        <div class="acts" id="poses"></div>
+      </div>
+
+      <!-- Snapshot: downloads a PNG of the current scene for the report -->
+      <div class="card">
+        <h2>لقطة للمشروع</h2>
+        <button id="shot">تحميل صورة PNG</button>
       </div>
 
       <!-- Movement speed -->
@@ -58,6 +77,51 @@
     </aside>
 
   </main>
+
+  <!-- Footer: the help button and a link to the other project -->
+  <footer>
+    <button id="help" class="ask" title="مساعدة">؟</button>
+    <button id="aboutbtn">عن المشروع</button>
+    <a class="other" href="https://mi2584728-code.github.io/smart-garage-pro/normal/" target="_blank" rel="noopener">مشروع الجراج &larr;</a>
+  </footer>
+
+  <!-- About panel: the project, the course and the requirements it covers -->
+  <div id="about" hidden>
+    <h3>عن المشروع</h3>
+    <ul>
+      <li><b>الاسم</b> - محمد إبراهيم.</li>
+      <li><b>المقرر</b> - Computer Graphics: مشروع الروبوت ثلاثي الأبعاد.</li>
+      <li><b>الأدوات</b> - HTML5، CSS3، JavaScript، ومكتبة Three.js على WebGL.</li>
+      <li><b>البيئة</b> - VS Code و Live Server ومتصفح Chrome، بلا خطوة بناء.</li>
+      <li><b>البناء</b> - الروبوت مبني من أجزاء منفصلة: رأس، جسم، ذراعان، كوعان، ساقان.</li>
+      <li><b>التحريك</b> - عشرة مفاصل مستقلة، كل واحد بزاوية بالدرجات، ودوران الرأس والجذع.</li>
+      <li><b>الحركة الكلية</b> - مشي ووقوف، دوران الروبوت يميناً ويساراً، وإعادة ضبط كاملة.</li>
+      <li><b>المصفوفات</b> - قيم الإزاحة والدوران والتحجيم معروضة حياً أعلى المشهد.</li>
+      <li><b>الكاميرا</b> - أربعة مشاهد جاهزة، وتدوير 360 درجة بسحب الفأرة أو الإصبع.</li>
+      <li><b>الإضافات</b> - أوضاع جاهزة، ألوان جاهزة، لقطة PNG، وإضاءة وظلال.</li>
+    </ul>
+  </div>
+
+  <!-- Help panel: what every button does, opened by the question mark -->
+  <div id="helpbox" hidden>
+    <h3>ماذا يفعل كل زر؟</h3>
+    <ul>
+      <li><b>حركة مستمرة</b> - تشغيل أو إيقاف المشي المستمر.</li>
+      <li><b>إعادة ضبط</b> - إرجاع الروبوت والمفاصل والكاميرا.</li>
+      <li><b>مشي تفاعلي</b> - دورة مشي كاملة.</li>
+      <li><b>وقوف (إلغاء)</b> - إيقاف الحركة.</li>
+      <li><b>دوران يمين / يسار</b> - لف الروبوت حول نفسه.</li>
+      <li><b>تحريك باليد</b> - إيقاف الحركة وإرجاع المفاصل.</li>
+      <li><b>إعادة ضبط المفاصل</b> - إرجاع كل مفصل إلى قيمته الأصلية.</li>
+      <li><b>تلويح / جلوس / خطوة مشي</b> - أوضاع جاهزة بضغطة واحدة.</li>
+      <li><b>تحميل صورة PNG</b> - حفظ لقطة للمشهد الحالي.</li>
+      <li><b>مشهد علوي / جانبي / أمامي / 30 درجة</b> - مواضع الكاميرا.</li>
+      <li><b>السرعة</b> - سرعة كل الحركات.</li>
+      <li><b>المفاصل</b> - تحريك كل مفصل بالدرجات.</li>
+      <li>سحب الفأرة أو الإصبع على المشهد - تدوير الكاميرا 360 درجة.</li>
+      <li><b>المصفوفة</b> أعلى المشهد - قيم الإزاحة والدوران والتحجيم الحية.</li>
+    </ul>
+  </div>
 
   <!-- Three.js from the CDN, then the project script -->
   <script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
