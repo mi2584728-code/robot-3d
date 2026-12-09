@@ -279,3 +279,77 @@ input[type=range]::-webkit-slider-thumb {
     border-top: 1px solid var(--line);
   }
 }
+
+/* Live transformation values of the robot, read left to right */
+#mat {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  direction: ltr;
+  padding: 6px 12px;
+  font: 11px/1.7 ui-monospace, Consolas, monospace;
+  color: #9ec2ea;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #0b1a2ccc;
+  backdrop-filter: blur(6px);
+}
+
+/* Footer: the help button and the link to the other project */
+footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 20px;
+  border-top: 1px solid var(--line);
+  background: #081422;
+}
+
+/* Question mark button */
+.ask {
+  padding: 2px 12px;
+  font-weight: 700;
+}
+
+/* Link to the other project, shaped like a button */
+.other {
+  padding: 7px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 12px;
+  text-decoration: none;
+  background: linear-gradient(180deg, #16304f, #102238);
+}
+
+/* Help and about panels: the button list, and the project itself */
+#helpbox,
+#about {
+  position: fixed;
+  bottom: 62px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(470px, 92vw);
+  max-height: 62vh;
+  overflow: auto;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #0b1a2cf2;
+  box-shadow: 0 20px 50px #000a;
+  z-index: 10;
+}
+
+#helpbox h3,
+#about h3 {
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+
+#helpbox ul,
+#about ul {
+  padding-inline-start: 18px;
+  font-size: 12px;
+  line-height: 1.9;
+  color: #9ec2ea;
+}
